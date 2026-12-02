@@ -1,4 +1,4 @@
-<section class="shop-wallet">
+https://chatgpt.com/s/m_6b0f9403f53481919d3a8ae43a13ab45<section class="shop-wallet">
   <h2>💰 MON BALANCE</h2>
   <h1 id="balance">0 HTG</h1>
   <button onclick="openDeposit()">AJOUTER SUR BALANCE</button>
