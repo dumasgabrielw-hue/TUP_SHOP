@@ -1,4 +1,21 @@
 
+function buy(product) {
+  selected = product;
+
+  if (balance < product.price) {
+    alert("BALANCE INSUFFISANTE !");
+    show("deposit");
+    return;
+  }
+
+  document.getElementById("selectedProduct").textContent =
+    product.name + " - " + product.price + " HTG";
+
+  document.getElementById("buyStatus").textContent = "";
+
+  show("buyBox");
+}
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
