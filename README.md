@@ -1,3 +1,299 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TUP_SHOP</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090914;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:linear-gradient(120deg,#24104b,#7925c9);
+ padding:23px 15px;text-align:center;
+}
+header h1{margin:0;font-size:30px}
+header p{color:#ddd}
+nav{
+ display:flex;justify-content:center;gap:10px;
+ padding:12px;flex-wrap:wrap;background:#151323;
+}
+button{
+ border:0;border-radius:9px;padding:12px;
+ background:#852aff;color:white;
+ font-weight:bold;cursor:pointer;
+}
+button:disabled{opacity:.5}
+section{padding:16px;max-width:850px;margin:auto}
+.panel,.product,.order{
+ background:#19172a;border:1px solid #39304e;
+ padding:16px;border-radius:13px;margin:12px 0;
+}
+.balance{font-size:30px;color:#39edaa}
+.products{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:12px;
+}
+.product h3{margin-top:0}
+.price{color:#36e9a4;font-weight:bold;font-size:19px}
+input,select{
+ width:100%;padding:12px;margin:7px 0;
+ border-radius:8px;border:1px solid #555;
+ background:#29263a;color:white;
+}
+h2{color:#d5a5ff}
+.small{color:#aaa;font-size:13px}
+.status{color:#ffd166;font-weight:bold}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>💜 TUP_SHOP</h1>
+<p>Tupup Flex City 🏙️🌆 & Free Fire 🔥</p>
+</header>
+
+<nav>
+<button onclick="show('account')">MON COMPTE</button>
+<button onclick="show('flex')">FLEX CITY</button>
+<button onclick="show('freefire')">FREE FIRE</button>
+<button onclick="show('deposit')">DÉPÔT</button>
+<button onclick="show('orders')">MES COMMANDES</button>
+</nav>
+
+<section id="account">
+<div class="panel">
+<h2>💰 MON BALANCE</h2>
+<div class="balance" id="balance">0 HTG</div>
+<button onclick="show('deposit')">AJOUTER SUR BALANCE +</button>
+<p class="small">Bienvenue sur TUP_SHOP</p>
+</div>
+</section>
+
+<section id="flex" class="hidden">
+<h2>🏙️ FLEX CITY</h2>
+<div class="products" id="flexProducts"></div>
+</section>
+
+<section id="freefire" class="hidden">
+<h2>🔥 FREE FIRE</h2>
+<div class="products" id="ffProducts"></div>
+</section>
+
+<section id="deposit" class="hidden">
+<div class="panel">
+<h2>💳 AJOUTER SUR BALANCE</h2>
+<p>Effectuez votre dépôt puis soumettez les informations.</p>
+<input id="depositName" placeholder="Nom du compte">
+<input id="depositAmount" type="number" placeholder="Montant HTG">
+<input id="transaction" placeholder="Référence de transaction">
+<label>Photo de la transaction :</label>
+<input id="proof" type="file" accept="image/*">
+<button onclick="submitDeposit()">ENVOYER LE DÉPÔT</button>
+<p id="depositStatus" class="status"></p>
+<p class="small">Votre dépôt sera en attente de vérification. Le solde ne sera crédité qu'après validation réelle.</p>
+</div>
+</section>
+
+<section id="orders" class="hidden">
+<h2>📦 MES COMMANDES</h2>
+<div id="orderList"></div>
+</section>
+
+<section id="buyBox" class="hidden">
+<div class="panel">
+<h2>🛒 FINALISER MON ACHAT</h2>
+<p id="selectedProduct"></p>
+<input id="playerName" placeholder="Nom du joueur">
+<input id="playerID" placeholder="UID / ID du jeu">
+<button onclick="confirmPurchase()">CONFIRMER L'ACHAT</button>
+<button onclick="show('flex')">RETOUR</button>
+<p id="buyStatus" class="status"></p>
+</div>
+</section>
+
+<script>
+const products = [
+ {game:"flex",name:"FLEX PASS",price:615},
+ {game:"flex",name:"825 Diamonds",price:500},
+ {game:"flex",name:"1 Kantenè",price:200},
+ {game:"flex",name:"2 Kantenè",price:400},
+ {game:"flex",name:"3 Kantenè",price:600},
+ {game:"flex",name:"50 Kantenè",price:10000},
+ {game:"flex",name:"VIP",price:1000},
+ {game:"flex",name:"125 Diamonds",price:300},
+ {game:"flex",name:"60 Diamonds",price:250},
+ {game:"flex",name:"300 Diamonds",price:400},
+ {game:"freefire",name:"Bouyha Pass",price:1000},
+ {game:"freefire",name:"110 Diamonds",price:150},
+ {game:"freefire",name:"220 Diamonds",price:300},
+ {game:"freefire",name:"1000 Diamonds",price:1500}
+];
+
+let balance = Number(localStorage.getItem("tupBalance")) || 0;
+let orders = JSON.parse(localStorage.getItem("tupOrders") || "[]");
+let deposits = JSON.parse(localStorage.getItem("tupDeposits") || "[]");
+let selected = null;
+
+function save(){
+ localStorage.setItem("tupBalance",balance);
+ localStorage.setItem("tupOrders",JSON.stringify(orders));
+ localStorage.setItem("tupDeposits",JSON.stringify(deposits));
+}
+
+function show(id){
+ document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+}
+
+function updateBalance(){
+ document.getElementById("balance").innerText=balance+" HTG";
+}
+
+function renderProducts(){
+ ["flex","freefire"].forEach(game=>{
+  const container=document.getElementById(
+   game==="flex"?"flexProducts":"ffProducts"
+  );
+  container.innerHTML="";
+  products.filter(p=>p.game===game).forEach(p=>{
+   let div=document.createElement("div");
+   div.className="product";
+   let title=document.createElement("h3");
+   title.textContent=p.name;
+   let price=document.createElement("p");
+   price.className="price";
+   price.textContent=p.price+" HTG";
+   let btn=document.createElement("button");
+   btn.textContent="ACHETER";
+   btn.onclick=()=>buy(p);
+   div.append(title,price,btn);
+   container.appendChild(div);
+  });
+ });
+}
+
+function buy(product){
+ selected=product;
+ document.getElementById("selectedProduct").textContent=
+ product.name+" — "+product.price+" HTG";
+
+ if(balance<product.price){
+  alert("BALANCE INSUFFISANTE ! AJOUTEZ SUR VOTRE BALANCE.");
+  show("deposit");
+  return;
+ }
+
+ document.getElementById("buyStatus").textContent="";
+ document.getElementById("playerName").value="";
+ document.getElementById("playerID").value="";
+ show("buyBox");
+}
+
+function confirmPurchase(){
+ if(!selected)return;
+
+ let name=document.getElementById("playerName").value.trim();
+ let uid=document.getElementById("playerID").value.trim();
+
+ if(!name||!uid){
+  alert("Veuillez remplir le nom et le UID du joueur.");
+  return;
+ }
+
+ if(balance<selected.price){
+  show("deposit");
+  return;
+ }
+
+ balance-=selected.price;
+
+ orders.unshift({
+  name:selected.name,
+  game:selected.game,
+  price:selected.price,
+  player:name,
+  uid:uid,
+  status:"PROCESSING",
+  date:new Date().toLocaleString()
+ });
+
+ save();
+ updateBalance();
+ renderOrders();
+
+ document.getElementById("buyStatus").textContent=
+ "COMMANDE ENREGISTRÉE - PROCESSING ⏳";
+
+ show("orders");
+}
+
+function submitDeposit(){
+ let name=document.getElementById("depositName").value.trim();
+ let amount=Number(document.getElementById("depositAmount").value);
+ let ref=document.getElementById("transaction").value.trim();
+ let file=document.getElementById("proof").files[0];
+
+ if(!name||!Number.isFinite(amount)||amount<=0||!ref||!file){
+  alert("Remplissez tous les champs et ajoutez la photo.");
+  return;
+ }
+
+ deposits.unshift({
+  name:name,
+  amount:amount,
+  reference:ref,
+  photo:file.name,
+  status:"EN ATTENTE DE VÉRIFICATION",
+  date:new Date().toLocaleString()
+ });
+
+ save();
+ document.getElementById("depositStatus").textContent=
+ "DÉPÔT EN ATTENTE DE VÉRIFICATION ⏳";
+
+ document.getElementById("depositAmount").value="";
+ document.getElementById("transaction").value="";
+ document.getElementById("proof").value="";
+}
+
+function renderOrders(){
+ const list=document.getElementById("orderList");
+ list.innerHTML="";
+
+ if(!orders.length){
+  list.textContent="Aucune commande pour le moment.";
+  return;
+ }
+
+ orders.forEach(o=>{
+  let div=document.createElement("div");
+  div.className="order";
+  let title=document.createElement("h3");
+  title.textContent=o.name;
+  let details=document.createElement("p");
+  details.textContent=o.price+" HTG | UID: "+o.uid;
+  let status=document.createElement("p");
+  status.className="status";
+  status.textContent="PRODUIT EN ATTENTE — "+o.status+" ⏳";
+  div.append(title,details,status);
+  list.appendChild(div);
+ });
+}
+
+updateBalance();
+renderProducts();
+renderOrders();
+</script>
+
+</body>
+</html>
 https://chatgpt.com/s/m_6b0f9403f53481919d3a8ae43a13ab45<section class="shop-wallet">
   <h2>💰 MON BALANCE</h2>
   <h1 id="balance">0 HTG</h1>
