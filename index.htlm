@@ -4,8 +4,6 @@ https://chatgpt.com/s/m_6b0f9403f53481919d3a8ae43a13ab45https://chatgpt.com/s/m_
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TUP SHOP 🎮</title>
-
-<style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#080b16;color:white;font-family:Arial}
 header{text-align:center;padding:30px 15px;background:linear-gradient(135deg,#101d45,#5c168e)}
